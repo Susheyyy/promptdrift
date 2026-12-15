@@ -408,7 +408,8 @@ def accept(
         bool, typer.Option("--changed", help="Accept all CHANGED_BUT_VALID scenarios.")
     ] = False,
     accept_regressions: Annotated[
-        bool, typer.Option("--accept-regressions", help="Accept REGRESSED scenarios.")
+        bool,
+        typer.Option("--accept-regressions", help="Allow failing scenarios, including new ones."),
     ] = False,
     allow_stale: Annotated[
         bool,
