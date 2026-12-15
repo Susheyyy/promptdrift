@@ -421,7 +421,6 @@ def test_baseline_samples_allows_later_failure_with_accept_regressions(tmp_path:
     assert dist.samples == 2
     assert dist.assertion_counts["contains"] == {"pass": 1, "fail": 1}
     assert dist.pass_rates["contains"] == 0.5
-<<<<<<< Updated upstream
     assert dist.behavioral_passes == 1
     assert dist.behavioral_samples == 2
 
@@ -1657,12 +1656,13 @@ def test_uncalibrated_heuristic_and_exit_code_status_coherence(tmp_path: Path, m
     validated = action_mod.validate_report(payload, "monitor", cli_res.exit_code, 8)
     assert validated["counts"] == {"PASS": 1, "WARN": 0, "FAIL": 1, "ERROR": 1}
     assert validated["diagnosis_counts"]["observed_model_drift"] == 1
-=======
 
 
 @pytest.fixture
 def calibrated_suite(tmp_path: Path):
-    config = _write_sample_test_config(tmp_path)
+    fixture = Path(__file__).parents[1] / "fixtures" / "selective_accept.yaml"
+    config = tmp_path / "promptdrift.yaml"
+    config.write_bytes(fixture.read_bytes())
     (tmp_path / "prompt.txt").write_text("ok")
     args = ["--config", str(config)]
     result = runner.invoke(app, ["baseline", *args, "--samples", "3"])
@@ -1716,4 +1716,3 @@ def test_accept_changed_calibration_requires_resampling(calibrated_suite):
     assert "--samples" in result.output
     assert "test-echo" in result.output
     assert path.read_bytes() == before
->>>>>>> Stashed changes

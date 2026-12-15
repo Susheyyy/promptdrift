@@ -383,15 +383,19 @@ class TestSelectiveAccept:
             ],
         )
 
+        with pytest.raises(PromptDriftError, match="t2.*--samples"):
+            selective_accept(baseline, report, impact, accept_changed=True)
+        assert baseline.tests["t2"].distribution == dist_t2
+        baseline.tests["t2"] = baseline.tests["t2"].model_copy(update={"distribution": None})
         updated = selective_accept(baseline, report, impact, accept_changed=True)
         # Unchanged t1 and not-evaluated t3 preserve their calibration distributions.
         assert updated.tests["t1"].distribution == dist_t1
         assert updated.tests["t3"].distribution == dist_t3
-        # Changed t2 gets new output hash and clears stale distribution for unseen output.
+        # An uncalibrated case can still accept an unseen output.
         assert updated.tests["t2"].output_hash == hashlib.sha256(b"changed2").hexdigest()
         assert updated.tests["t2"].distribution is None
 
-    def test_accept_changed_drops_incompatible_or_invalid_calibration_data(self):
+    def test_accept_leaves_unchanged_entries_intact_even_with_stale_calibration(self):
         import hashlib
 
         from promptdrift.impact import ScenarioImpact
@@ -503,8 +507,8 @@ class TestSelectiveAccept:
             ],
         )
         updated = selective_accept(baseline, report, impact, accept_changed=True)
-        assert updated.tests["contract_drifted"].distribution is None
-        assert updated.tests["invalid_cal"].distribution is None
+        assert updated.tests["contract_drifted"] == baseline.tests["contract_drifted"]
+        assert updated.tests["invalid_cal"] == baseline.tests["invalid_cal"]
 
     def test_cli_accept_changed_preserves_calibration_distribution(self, tmp_path, monkeypatch):
         import hashlib
@@ -555,6 +559,8 @@ class TestSelectiveAccept:
             r = run_suite(cfg, cfg_path)
             for t in r.tests:
                 runs_by_test[t.test_id].append(t)
+        # The alternate output was seen during calibration.
+        runs_by_test["changed_case"][-1].output = "beta updated"
         primary = RegressionReport(
             provider="mock",
             model="echo",
@@ -588,4 +594,4 @@ class TestSelectiveAccept:
         assert (
             updated.tests["changed_case"].output_hash == hashlib.sha256(b"beta updated").hexdigest()
         )
-        assert updated.tests["changed_case"].distribution is None
+        assert updated.tests["changed_case"].distribution.samples == 5

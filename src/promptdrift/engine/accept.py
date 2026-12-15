@@ -74,7 +74,7 @@ def selective_accept(
     - If accept_changed is True, all CHANGED_BUT_VALID scenarios are accepted.
     - FAIL or REGRESSED scenarios require accept_regressions.
     - NOT_EVALUATED and UNCHANGED entries are preserved.
-    - Replacing a calibrated entry requires recalibration.
+    - Changes that would discard a distribution require recalibration.
 
     Returns a new Baseline object merging the accepted changes with the unaccepted
     parts of the current baseline.
@@ -116,11 +116,6 @@ def selective_accept(
         if classification == "UNCHANGED":
             continue
 
-        existing = current_baseline.tests.get(test_id)
-        if existing is not None and existing.distribution is not None:
-            calibrated.append(test_id)
-            continue
-
         # If we made it here, we accept the new test, preserving compatible calibration data
         existing_test = current_baseline.tests.get(test_id)
         preserved = _preserved_distribution(
@@ -132,6 +127,9 @@ def selective_accept(
         )
         if preserved is not None:
             new_test = new_test.model_copy(update={"distribution": preserved})
+        elif existing_test is not None and existing_test.distribution is not None:
+            calibrated.append(test_id)
+            continue
         merged_tests[test_id] = new_test
 
     if errors:
