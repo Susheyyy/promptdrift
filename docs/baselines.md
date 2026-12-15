@@ -80,7 +80,15 @@ promptdrift accept --changed --force
 promptdrift accept --scenario reviewed-regression --accept-regressions --force
 ```
 
-Acceptance evaluates the full active suite even if Git optimization would otherwise select only modified prompts. The merge changes only allowed/selected cases and keeps per-case provenance for retained entries. It never modifies `NOT_EVALUATED` entries. `--changed` accepts changed-but-valid cases; intentional regressions require explicit authorization.
+Acceptance evaluates the full active suite regardless of Git optimization. Only selected cases
+can change. Use `--changed` to include changed-but-valid cases. Every selected case with status
+`FAIL` requires `--accept-regressions`, including cases classified as `NEW`. The `--force` flag
+only skips the overwrite prompt.
+
+`UNCHANGED` and `NOT_EVALUATED` cases keep their entire baseline entries. Changed cases retain
+compatible sampled distributions. If acceptance would discard a distribution, the command
+leaves the baseline file intact. Review the full suite before recalibrating it with
+`promptdrift baseline --samples N --force`, replacing `N` with the desired sample count.
 
 There is no built-in named-baseline rollback command; restore a reviewed snapshot/Git version manually. `baseline --force` replaces the whole suite and removes obsolete cases; selective acceptance retains existing entries.
 
